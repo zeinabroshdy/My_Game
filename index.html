@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة بوربوينت التفاعلية</title>
+
+<style>
+    body {
+        font-family: "Cairo", sans-serif;
+        background: linear-gradient(135deg, #fbc2ff, #a8d8ff);
+        margin: 0;
+        padding: 0;
+        text-align: center;
+        color: #333;
+    }
+    .container {
+        width: 90%;
+        max-width: 700px;
+        margin: 40px auto;
+        background: #fff;
+        padding: 25px;
+        border-radius: 20px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        animation: fade 0.7s ease;
+    }
+    @keyframes fade {
+        from {opacity: 0; transform: translateY(20px);}
+        to   {opacity: 1; transform: translateY(0);}
+    }
+    .question {
+        font-size: 26px;
+        margin-bottom: 20px;
+        font-weight: bold;
+    }
+    .btn {
+        display: block;
+        width: 100%;
+        padding: 15px;
+        margin: 10px 0;
+        border: none;
+        border-radius: 12px;
+        background: #8ac6ff;
+        font-size: 20px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    .btn:hover { background: #6db1fc; }
+    .correct { background: #79f57b !important; }
+    .wrong   { background: #ff6f6f !important; }
+    #result {
+        font-size: 30px;
+        font-weight: bold;
+        margin-top: 25px;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🎉 لعبة البوربوينت التفاعلية 🎉</h1>
+    <div id="quizBox">
+        <div class="question" id="questionText"></div>
+        <div id="answers"></div>
+    </div>
+    <div id="result"></div>
+</div>
+
+<!-- صوت التصفيق الطويل -->
+<audio id="clapSound">
+    <source src="https://www.fesliyanstudios.com/play-mp3/6297" type="audio/mpeg">
+</audio>
+
+<!-- صوت إنذار الخطأ -->
+<audio id="errorSound">
+    <source src="https://www.fesliyanstudios.com/play-mp3/438" type="audio/mpeg">
+</audio>
+
+<script>
+const clap = document.getElementById("clapSound");
+const errorSound = document.getElementById("errorSound");
+
+const questions = [
+    { q:"ماهو برنامج PowerPoint؟",
+      options:["محرّر نصوص","برنامج عروض تقديمية من مايكروسوفت","برنامج قواعد بيانات","محرّر صور"],
+      answer:1 },
+
+    { q:"ما اسم الشريحة الأولى في أي عرض PowerPoint؟",
+      options:["شريحة نص","شريحة عنوان","شريحة فارغة","شريحة صور"],
+      answer:1 },
+
+    { q:"كيف يمكن إضافة شريحة جديدة؟",
+      options:["من تبويب Insert","من زر New Slide","من قائمة عرض الشرائح","لا يمكن"],
+      answer:1 },
+
+    { q:"ما الفرق بين تصميم وتحريك؟",
+      options:["التصميم للحركات، والتحريك للألوان","التصميم للشكل، والتحريك للانتقالات","التصميم للشكل، والتحريك لحركة النصوص","كلاهما نفس الشي"],
+      answer:2 },
+
+    { q:"ما وظيفة الانتقالات؟",
+      options:["تحريك الصور فقط","تغيير لون الخلفية","التحكم في الانتقال بين الشرائح","إضافة تأثيرات صوت"],
+      answer:2 },
+
+    { q:"كيف يتم إدراج صورة في شريحة؟",
+      options:["من Insert → Picture","من Design","من View","من Animations"],
+      answer:0 },
+
+    { q:"ما وظيفة عرض الشرائح؟",
+      options:["تحرير النصوص","عرض الشريحة على كامل الشاشة","إضافة صور","إضافة صوت"],
+      answer:1 },
+
+    { q:"كيف نغيّر خلفية الشريحة؟",
+      options:["من Insert","من Design","من View","من Animations"],
+      answer:1 },
+
+    { q:"ما نوع الملفات التي يحفظ بها PowerPoint؟",
+      options:["DOCX","JPG","PPTX","PDF"],
+      answer:2 },
+
+    { q:"كيف نضيف حركة للنصوص؟",
+      options:["من Animations","من Insert","من File","من Review"],
+      answer:0 },
+
+    // صح وخطأ
+    { q:"PowerPoint يستخدم لإنشاء العروض التقديمية.", options:["صح","خطأ"], answer:0 },
+    { q:"لا يمكن إضافة صور داخل البوربوينت.", options:["صح","خطأ"], answer:1 },
+    { q:"يمكن تغيير تصميم الشرائح من تبويب Design.", options:["صح","خطأ"], answer:0 },
+    { q:"لا يمكن إضافة انتقالات بين الشرائح.", options:["صح","خطأ"], answer:1 },
+    { q:"تأثيرات الحركة توضع على النصوص والصور.", options:["صح","خطأ"], answer:0 },
+    { q:"يمكن تشغيل العرض من زر Slide Show.", options:["صح","خطأ"], answer:0 },
+    { q:"ملف PPTX هو الامتداد الصحيح للبوربوينت.", options:["صح","خطأ"], answer:0 },
+    { q:"يستحيل إضافة صوت داخل PowerPoint.", options:["صح","خطأ"], answer:1 },
+    { q:"ترتيب الشرائح يتم من شاشة العرض العادية.", options:["صح","خطأ"], answer:0 },
+    { q:"القوالب الجاهزة موجودة في تبويب Design.", options:["صح","خطأ"], answer:0 }
+];
+
+let index = 0;
+let score = 0;
+
+function loadQuestion() {
+    const q = questions[index];
+    document.getElementById("questionText").textContent = `${index+1} - ${q.q}`;
+    
+    const ansDiv = document.getElementById("answers");
+    ansDiv.innerinnerHTML = "";
+
+    ansDiv.innerHTML = "";
+    q.options.forEach((opt,i)=>{
+        let btn = document.createElement("button");
+        btn.className = "btn";
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(i, btn);
+        ansDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(i, btn){
+    const q = questions[index];
+    
+    if(i === q.answer){
+        btn.classList.add("correct");
+        clap.currentTime = 0;
+        clap.play();
+        score++;
+    } else {
+        btn.classList.add("wrong");
+        errorSound.currentTime = 0;
+        errorSound.play();
+    }
+
+    setTimeout(()=>{
+        index++;
+        if(index < questions.length){
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    },1200);
+}
+
+function showResult(){
+    document.getElementById("quizBox").innerHTML = "";
+    document.getElementById("result").textContent =
+        `🎉 نتيجتك: ${score} من 20`;
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
